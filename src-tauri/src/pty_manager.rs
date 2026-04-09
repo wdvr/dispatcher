@@ -469,6 +469,7 @@ impl PtyManager {
                 }
             }
 
+            self.write_terminal_env(&terminal_id, &session.child);
             self.sessions.lock().unwrap().insert(terminal_id, session);
             return Ok(());
         }
@@ -522,6 +523,7 @@ impl PtyManager {
             child: Arc::clone(&child_arc),
         };
 
+        self.write_terminal_env(&terminal_id, &child_arc);
         {
             let mut sessions = self.sessions.lock().unwrap();
             sessions.insert(terminal_id.clone(), session);
@@ -721,12 +723,51 @@ impl PtyManager {
     pub fn close_terminal(&self, terminal_id: &str) -> Result<(), PtyError> {
         let mut sessions = self.sessions.lock().unwrap();
         if let Some(session) = sessions.remove(terminal_id) {
+            // Clean up PID env file
+            let child_guard = session.child.lock().unwrap();
+            if let Some(ref child) = *child_guard {
+                if let Some(pid) = child.process_id() {
+                    if let Some(home) = std::env::var_os("HOME") {
+                        let env_file = Path::new(&home)
+                            .join(".dispatcher/terminal-env")
+                            .join(pid.to_string());
+                        let _ = fs::remove_file(env_file);
+                    }
+                }
+            }
+            drop(child_guard);
+
+            // Clean up claude status file
+            if let Some(home) = std::env::var_os("HOME") {
+                let status_file = Path::new(&home)
+                    .join(".dispatcher/claude-status")
+                    .join(format!("{}.json", terminal_id));
+                let _ = fs::remove_file(status_file);
+            }
+
             let mut guard = session.child.lock().unwrap();
             if let Some(ref mut child) = *guard {
                 let _ = child.kill();
             }
         }
         Ok(())
+    }
+
+    fn write_terminal_env(
+        &self,
+        terminal_id: &str,
+        child: &Arc<Mutex<Option<Box<dyn Child + Send + Sync>>>>,
+    ) {
+        let child_guard = child.lock().unwrap();
+        if let Some(ref c) = *child_guard {
+            if let Some(pid) = c.process_id() {
+                if let Some(home) = std::env::var_os("HOME") {
+                    let env_dir = Path::new(&home).join(".dispatcher/terminal-env");
+                    let _ = fs::create_dir_all(&env_dir);
+                    let _ = fs::write(env_dir.join(pid.to_string()), terminal_id);
+                }
+            }
+        }
     }
 }
 

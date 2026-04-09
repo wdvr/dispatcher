@@ -15,6 +15,7 @@ interface TerminalStore {
   setPossiblyDone: (id: string, isPossiblyDone: boolean) => void;
   setLongInactive: (id: string, isLongInactive: boolean) => void;
   setRecentlyFocused: (id: string, isRecentlyFocused: boolean) => void;
+  setClaudeStatus: (id: string, claudeStatus: TerminalSession["claudeStatus"]) => void;
   updateTitle: (id: string, title: string) => void;
   updateNotes: (id: string, notes: string) => void;
   updateCwd: (id: string, cwd?: string) => void;
@@ -54,6 +55,7 @@ export const useTerminalStore = create<TerminalStore>()(
               isPossiblyDone: false,
               isLongInactive: false,
               isRecentlyFocused: false,
+              claudeStatus: null,
             },
           },
           activeTerminalId: id,
@@ -94,6 +96,7 @@ export const useTerminalStore = create<TerminalStore>()(
                 isNeedsAttention: false,
                 isPossiblyDone: false,
                 isLongInactive: false,
+                claudeStatus: null,
               },
             },
           };
@@ -195,6 +198,18 @@ export const useTerminalStore = create<TerminalStore>()(
           };
         }),
 
+      setClaudeStatus: (id, claudeStatus) =>
+        set((state) => {
+          const session = state.sessions[id];
+          if (!session || session.claudeStatus === claudeStatus) return state;
+          return {
+            sessions: {
+              ...state.sessions,
+              [id]: { ...session, claudeStatus },
+            },
+          };
+        }),
+
       updateTitle: (id, title) =>
         set((state) => {
           const session = state.sessions[id];
@@ -241,6 +256,7 @@ export const useTerminalStore = create<TerminalStore>()(
             isPossiblyDone: false,
             isLongInactive: false,
             isRecentlyFocused: false,
+            claudeStatus: null,
           };
         }
         return { ...merged, sessions: updated };

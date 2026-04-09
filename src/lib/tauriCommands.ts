@@ -75,3 +75,16 @@ export async function showFontPanel(
 export async function hideFontPanel(): Promise<void> {
   await invoke("hide_font_panel");
 }
+
+export interface ClaudeStatus {
+  status: string;
+  timestamp?: number;
+}
+
+export async function readClaudeStatuses(): Promise<Record<string, ClaudeStatus>> {
+  return await invoke("read_claude_statuses");
+}
+
+export async function installClaudeHook(): Promise<boolean> {
+  return await invoke("install_claude_hook");
+}

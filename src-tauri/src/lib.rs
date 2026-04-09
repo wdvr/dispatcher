@@ -24,6 +24,8 @@ pub fn run() {
             commands::get_terminal_debug_info,
             commands::show_font_panel,
             commands::hide_font_panel,
+            commands::read_claude_statuses,
+            commands::install_claude_hook,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

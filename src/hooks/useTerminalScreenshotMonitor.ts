@@ -4,6 +4,7 @@ import { findLayoutKeyForTerminal, findTerminalIds } from "../lib/layoutUtils";
 import { pushScreenshotDebug } from "../lib/screenshotDebug";
 import { useLayoutStore } from "../stores/useLayoutStore";
 import { useTerminalStore } from "../stores/useTerminalStore";
+import { readClaudeStatuses } from "../lib/tauriCommands";
 
 const SCREENSHOT_INTERVAL_MS = 5_000;
 const SCREENSHOT_INACTIVITY_MS = 10_000;
@@ -174,6 +175,19 @@ export function useTerminalScreenshotMonitor() {
             isLongInactive: nextLongInactive,
             imageDataUrl: screenshot,
           });
+        }
+        // Read claude session statuses and update store
+        try {
+          const statuses = await readClaudeStatuses();
+          if (!isDisposed) {
+            const currentStore = useTerminalStore.getState();
+            for (const tid of Object.keys(currentStore.sessions)) {
+              const newStatus = statuses[tid]?.status as "done" | "needs_input" | "error" | undefined;
+              currentStore.setClaudeStatus(tid, newStatus ?? null);
+            }
+          }
+        } catch {
+          // Ignore errors reading claude statuses
         }
       } finally {
         isSampling = false;

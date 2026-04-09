@@ -553,6 +553,28 @@ html, body, #root {
   }
 }
 
+.status-dot-pulsing-red {
+  animation: status-dot-pulse-red 1.4s ease-in-out infinite;
+  box-shadow: 0 0 0 0 color-mix(in srgb, #e53935 60%, transparent);
+}
+
+@keyframes status-dot-pulse-red {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, #e53935 62%, transparent);
+  }
+
+  60% {
+    transform: scale(1.22);
+    box-shadow: 0 0 0 6px color-mix(in srgb, #e53935 0%, transparent);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, #e53935 0%, transparent);
+  }
+}
+
 /* ===== Main Content ===== */
 .main-content {
   flex: 1;
