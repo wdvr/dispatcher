@@ -4,6 +4,7 @@ import { findLayoutKeyForTerminal, findTerminalIds } from "../lib/layoutUtils";
 import { pushScreenshotDebug } from "../lib/screenshotDebug";
 import { useLayoutStore } from "../stores/useLayoutStore";
 import { useTerminalStore } from "../stores/useTerminalStore";
+import { getForegroundCommandLine } from "../lib/tauriCommands";
 
 const SCREENSHOT_INTERVAL_MS = 5_000;
 const SCREENSHOT_INACTIVITY_MS = 10_000;
@@ -174,6 +175,21 @@ export function useTerminalScreenshotMonitor() {
             isLongInactive: nextLongInactive,
             imageDataUrl: screenshot,
           });
+        }
+
+        // Track foreground commands for session restore
+        if (!isDisposed) {
+          const currentStore = useTerminalStore.getState();
+          for (const tid of Object.keys(currentStore.sessions)) {
+            try {
+              const cmd = await getForegroundCommandLine(tid);
+              if (!isDisposed) {
+                currentStore.setRestoreCommand(tid, cmd);
+              }
+            } catch {
+              // Terminal may not exist yet or be closing
+            }
+          }
         }
       } finally {
         isSampling = false;

@@ -102,3 +102,11 @@ pub fn hide_font_panel() -> Result<(), PtyError> {
     }
     Ok(())
 }
+
+#[tauri::command]
+pub fn get_foreground_command_line(
+    state: State<'_, PtyManager>,
+    terminal_id: String,
+) -> Result<Option<String>, PtyError> {
+    state.get_foreground_command_line(&terminal_id)
+}

@@ -9,4 +9,5 @@ export interface TerminalSession {
   isPossiblyDone: boolean;
   isLongInactive: boolean;
   isRecentlyFocused: boolean;
+  restoreCommand: string | null;
 }

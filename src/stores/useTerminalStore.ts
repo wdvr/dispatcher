@@ -15,6 +15,7 @@ interface TerminalStore {
   setPossiblyDone: (id: string, isPossiblyDone: boolean) => void;
   setLongInactive: (id: string, isLongInactive: boolean) => void;
   setRecentlyFocused: (id: string, isRecentlyFocused: boolean) => void;
+  setRestoreCommand: (id: string, restoreCommand: string | null) => void;
   updateTitle: (id: string, title: string) => void;
   updateNotes: (id: string, notes: string) => void;
   updateCwd: (id: string, cwd?: string) => void;
@@ -54,6 +55,7 @@ export const useTerminalStore = create<TerminalStore>()(
               isPossiblyDone: false,
               isLongInactive: false,
               isRecentlyFocused: false,
+              restoreCommand: null,
             },
           },
           activeTerminalId: id,
@@ -195,6 +197,18 @@ export const useTerminalStore = create<TerminalStore>()(
           };
         }),
 
+      setRestoreCommand: (id, restoreCommand) =>
+        set((state) => {
+          const session = state.sessions[id];
+          if (!session || session.restoreCommand === restoreCommand) return state;
+          return {
+            sessions: {
+              ...state.sessions,
+              [id]: { ...session, restoreCommand },
+            },
+          };
+        }),
+
       updateTitle: (id, title) =>
         set((state) => {
           const session = state.sessions[id];
@@ -241,6 +255,7 @@ export const useTerminalStore = create<TerminalStore>()(
             isPossiblyDone: false,
             isLongInactive: false,
             isRecentlyFocused: false,
+            restoreCommand: session.restoreCommand ?? null,
           };
         }
         return { ...merged, sessions: updated };

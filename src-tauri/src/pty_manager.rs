@@ -718,6 +718,57 @@ impl PtyManager {
         }
     }
 
+    /// Return the full command line (with args) of the foreground process in
+    /// this terminal, or `None` if the foreground process is the shell itself.
+    pub fn get_foreground_command_line(&self, terminal_id: &str) -> Result<Option<String>, PtyError> {
+        let sessions = self.sessions.lock().unwrap();
+        let session = sessions
+            .get(terminal_id)
+            .ok_or_else(|| PtyError::from(format!("Terminal {} not found", terminal_id)))?;
+
+        #[cfg(unix)]
+        {
+            if let Some(fd) = session.master.as_raw_fd() {
+                let pgid = unsafe { libc::tcgetpgrp(fd) };
+                if pgid > 0 {
+                    // Get the child (shell) PID
+                    let shell_pid = session
+                        .child
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .and_then(|c| c.process_id());
+
+                    // If foreground == shell, nothing interesting is running
+                    if let Some(spid) = shell_pid {
+                        if pgid == spid as i32 {
+                            return Ok(None);
+                        }
+                    }
+
+                    // Get full command line of the foreground process group leader
+                    let output = Command::new("ps")
+                        .args(["-o", "args=", "-p", &pgid.to_string()])
+                        .output();
+                    if let Ok(output) = output {
+                        if output.status.success() {
+                            let args = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+                            if !args.is_empty() {
+                                return Ok(Some(args));
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(None)
+        }
+
+        #[cfg(not(unix))]
+        {
+            Ok(None)
+        }
+    }
+
     pub fn close_terminal(&self, terminal_id: &str) -> Result<(), PtyError> {
         let mut sessions = self.sessions.lock().unwrap();
         if let Some(session) = sessions.remove(terminal_id) {
