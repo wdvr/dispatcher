@@ -9,4 +9,6 @@ export interface TerminalSession {
   isPossiblyDone: boolean;
   isLongInactive: boolean;
   isRecentlyFocused: boolean;
+  claudeStatus: "done" | "needs_input" | "error" | null;
+  restoreCommand: string | null;
 }

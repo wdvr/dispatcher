@@ -431,6 +431,17 @@ function ensureTerminalBackend(terminalId: string, cwd?: string) {
     createPty(terminalId, channel, cwd, cols, rows)
       .then(() => {
         warmPool(1).catch(() => {});
+        // Replay restore command if this is a session being resumed
+        const session = useTerminalStore.getState().sessions[terminalId];
+        if (session?.restoreCommand) {
+          const cmd = session.restoreCommand;
+          // Clear the restore command so it doesn't re-run on next mount
+          useTerminalStore.getState().setRestoreCommand(terminalId, null);
+          // Small delay to let the shell initialize before sending command
+          setTimeout(() => {
+            writeTerminal(terminalId, cmd + "\n").catch(() => {});
+          }, 500);
+        }
       })
       .catch((err) => {
         instance.xterm.write(`\r\nError creating terminal: ${err}\r\n`);

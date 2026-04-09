@@ -64,6 +64,10 @@ export async function getTerminalDebugInfo(terminalId: string): Promise<Terminal
   return await invoke("get_terminal_debug_info", { terminalId });
 }
 
+export async function getForegroundCommandLine(terminalId: string): Promise<string | null> {
+  return await invoke("get_foreground_command_line", { terminalId });
+}
+
 export async function showFontPanel(
   family: string,
   size: number,
@@ -74,4 +78,17 @@ export async function showFontPanel(
 
 export async function hideFontPanel(): Promise<void> {
   await invoke("hide_font_panel");
+}
+
+export interface ClaudeStatus {
+  status: string;
+  timestamp?: number;
+}
+
+export async function readClaudeStatuses(): Promise<Record<string, ClaudeStatus>> {
+  return await invoke("read_claude_statuses");
+}
+
+export async function installClaudeHook(): Promise<boolean> {
+  return await invoke("install_claude_hook");
 }

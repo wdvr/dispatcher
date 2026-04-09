@@ -11,7 +11,7 @@ import { useColorSchemeStore } from "./stores/useColorSchemeStore";
 import { applyUIColors } from "./lib/colorSchemes";
 import { shouldBypassAppShortcutsForTerminal } from "./lib/keyboardShortcuts";
 import { findTerminalIds, findLayoutKeyForTerminal, findSiblingTerminalId } from "./lib/layoutUtils";
-import { closeTerminal, warmPool, refreshPool, getTerminalCwd, writeTerminal } from "./lib/tauriCommands";
+import { closeTerminal, warmPool, refreshPool, getTerminalCwd, writeTerminal, installClaudeHook } from "./lib/tauriCommands";
 import { disposeTerminalInstance } from "./hooks/useTerminalBridge";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useTerminalScreenshotMonitor } from "./hooks/useTerminalScreenshotMonitor";
@@ -126,6 +126,7 @@ export default function App() {
   // periodically so pooled shells have up-to-date history/env.
   useEffect(() => {
     warmPool(3).catch(() => {});
+    installClaudeHook().catch(() => {});
     const id = setInterval(() => refreshPool().catch(() => {}), 5 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
